@@ -24,6 +24,7 @@ def test_slos_are_ok_on_healthy_traffic_and_unknown_without_data(pipe, subs):
     [
         ("bad_config_deploy", "quality_key_removed", "processing-errors"),
         ("storefront_http_5xx", "503", "publish-errors"),
+        ("dynamodb_throttling", "validate_metadata", "intake-errors"),
     ],
 )
 def test_game_day_detects_and_recovers(pipe, monkeypatch, kind, variant, alarm):

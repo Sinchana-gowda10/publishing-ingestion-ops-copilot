@@ -26,3 +26,6 @@ One line each: what was chosen, and why.
 | 20 | Tools only reach hosts, files and records that belong to the job | Tool arguments come from a model that has read untrusted text. |
 | 21 | The LLM evaluation runs in 8 parallel shards on GitHub-hosted runners, by manual trigger | About a minute per diagnosis on a CPU would take over an hour in one process. |
 | 22 | Prompt and article wording may only draw on dev-set failures | An early draft described test-only failure variants; it was removed before any test run. |
+| 23 | bad_config_deploy is only offered to the model after a config change in the last hour | A config that has run for days cannot explain a new failure, and the model blamed it on the dev set. |
+| 24 | Response bodies are cut from log lines before the model sees them | JSON inside a log line made the model misquote it. The status code carries the meaning. |
+| 25 | Alert rules use the worst stage, not an average | In the first game day an average hid table throttling. |

@@ -77,7 +77,7 @@ def _diagnose_with_llm(pipe: Pipeline, job_id: str, llm: LLM, bundle: Bundle) ->
     first_grounded: list[bool] = []
     problem = ""
     for attempt in range(2):
-        reply = llm.chat(messages, max_tokens=420, schema=answer_schema())
+        reply = llm.chat(messages, max_tokens=420, schema=answer_schema(bundle.recent_config))
         prompt_tokens += reply.prompt_tokens
         completion_tokens += reply.completion_tokens
         answer, problem = _parse(reply.text)

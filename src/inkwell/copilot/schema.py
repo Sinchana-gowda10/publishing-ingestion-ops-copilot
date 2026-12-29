@@ -28,7 +28,10 @@ class Answer(BaseModel):
     escalate: bool
 
 
-def answer_schema() -> dict[str, Any]:
+def answer_schema(recent_config: bool = True) -> dict[str, Any]:
+    """JSON schema for the answer. A config that has been live for days cannot explain a new failure,
+    so bad_config_deploy is only offered after a recent change."""
+    allowed = [c for c in CATEGORIES if recent_config or c != "bad_config_deploy"]
     text = {"type": "string"}
     return {
         "type": "object",
@@ -47,7 +50,7 @@ def answer_schema() -> dict[str, Any]:
                 },
             },
             "explanation": text,
-            "root_cause_category": {"type": "string", "enum": list(CATEGORIES)},
+            "root_cause_category": {"type": "string", "enum": allowed},
             "suggested_fix": text,
             "confidence": {"type": "number", "minimum": 0, "maximum": 1},
             "escalate": {"type": "boolean"},

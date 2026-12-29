@@ -1,0 +1,118 @@
+{
+  "note": "Wall clock on an emulated platform with continuous synthetic traffic. Not a production figure.",
+  "ran_at": "2026-12-29T07:35:56+00:00",
+  "metric_window_s": 20,
+  "metrics_namespace": "Inkwell/Ingestion",
+  "scenarios": [
+    {
+      "scenario": "bad_config_deploy",
+      "variant": "convert_formats_null",
+      "expected_alarm": "processing-errors",
+      "alarms": [
+        "processing-errors"
+      ],
+      "detected": true,
+      "time_to_detect_s": 0.73,
+      "jobs_until_alarm": 3,
+      "jobs_failed": 3,
+      "recovered_on_retry": 3,
+      "diagnosis": "bad_config_deploy",
+      "timeline": [
+        "07:35:18.460Z 20 healthy jobs processed, no alarm",
+        "07:35:18.460Z fault injected: bad_config_deploy (convert_formats_null)",
+        "07:35:19.190Z alarm: processing-errors",
+        "07:35:19.325Z rules diagnosis of INK-001023: bad_config_deploy",
+        "07:35:19.340Z fault removed",
+        "07:35:19.936Z 3 of 3 failed jobs published on retry"
+      ]
+    },
+    {
+      "scenario": "dns_resolution_failure",
+      "variant": "DE",
+      "expected_alarm": "publish-errors",
+      "alarms": [
+        "publish-errors"
+      ],
+      "detected": true,
+      "time_to_detect_s": 2.06,
+      "jobs_until_alarm": 6,
+      "jobs_failed": 3,
+      "recovered_on_retry": 3,
+      "diagnosis": "dns_resolution_failure",
+      "timeline": [
+        "07:35:25.367Z 20 healthy jobs processed, no alarm",
+        "07:35:25.367Z fault injected: dns_resolution_failure (DE)",
+        "07:35:27.424Z alarm: publish-errors",
+        "07:35:27.557Z rules diagnosis of INK-002026: dns_resolution_failure",
+        "07:35:27.570Z fault removed",
+        "07:35:28.160Z 3 of 3 failed jobs published on retry"
+      ]
+    },
+    {
+      "scenario": "dynamodb_throttling",
+      "variant": "validate_metadata",
+      "expected_alarm": "intake-errors",
+      "alarms": [
+        "intake-errors"
+      ],
+      "detected": true,
+      "time_to_detect_s": 2.24,
+      "jobs_until_alarm": 8,
+      "jobs_failed": 5,
+      "recovered_on_retry": 5,
+      "diagnosis": "dynamodb_throttling",
+      "timeline": [
+        "07:35:33.715Z 20 healthy jobs processed, no alarm",
+        "07:35:33.715Z fault injected: dynamodb_throttling (validate_metadata)",
+        "07:35:35.957Z alarm: intake-errors",
+        "07:35:36.068Z rules diagnosis of INK-003028: dynamodb_throttling",
+        "07:35:36.079Z fault removed",
+        "07:35:36.942Z 5 of 5 failed jobs published on retry"
+      ]
+    },
+    {
+      "scenario": "tcp_connection_timeout",
+      "variant": "UK",
+      "expected_alarm": "publish-errors",
+      "alarms": [
+        "publish-errors"
+      ],
+      "detected": true,
+      "time_to_detect_s": 5.01,
+      "jobs_until_alarm": 4,
+      "jobs_failed": 3,
+      "recovered_on_retry": 3,
+      "diagnosis": "tcp_connection_timeout",
+      "timeline": [
+        "07:35:42.425Z 20 healthy jobs processed, no alarm",
+        "07:35:42.425Z fault injected: tcp_connection_timeout (UK)",
+        "07:35:47.438Z alarm: publish-errors",
+        "07:35:47.592Z rules diagnosis of INK-004024: tcp_connection_timeout",
+        "07:35:47.607Z fault removed",
+        "07:35:48.181Z 3 of 3 failed jobs published on retry"
+      ]
+    },
+    {
+      "scenario": "tls_certificate_error",
+      "variant": "expired",
+      "expected_alarm": "publish-errors",
+      "alarms": [
+        "publish-errors"
+      ],
+      "detected": true,
+      "time_to_detect_s": 1.7,
+      "jobs_until_alarm": 4,
+      "jobs_failed": 3,
+      "recovered_on_retry": 3,
+      "diagnosis": "tls_certificate_error",
+      "timeline": [
+        "07:35:53.648Z 20 healthy jobs processed, no alarm",
+        "07:35:53.648Z fault injected: tls_certificate_error (expired)",
+        "07:35:55.344Z alarm: publish-errors",
+        "07:35:55.476Z rules diagnosis of INK-005024: tls_certificate_error",
+        "07:35:55.488Z fault removed",
+        "07:35:56.073Z 3 of 3 failed jobs published on retry"
+      ]
+    }
+  ]
+}

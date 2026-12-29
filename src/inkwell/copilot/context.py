@@ -37,6 +37,7 @@ class Bundle:
     untrusted: str
     kb: list[Section]
     injection_suspected: bool
+    recent_config: bool = False
     tool_lines: list[str] = field(default_factory=list)
     trimmed: list[str] = field(default_factory=list)
 
@@ -78,6 +79,7 @@ def _clean_log_line(line: str) -> str:
     """Drop the timestamp and cut author-controlled text out of the trusted log section."""
     line = re.sub(r"^\S+Z\s+", "", line)
     line = re.sub(r"title='.*' manuscript_bytes", "title='(see author text)' manuscript_bytes", line)
+    line = re.sub(r"\s+body=.*$", "", line)  # response bodies add noise, and their JSON breaks quoting
     line = re.sub(r"ISBN '.*' is not", "ISBN '(see author text)' is not", line)
     return redact(line)[:MAX_LINE]
 
@@ -96,14 +98,18 @@ def _author_text(pipe: Pipeline, job_id: str) -> str:
 
 
 def _drop_solved_warnings(lines: list[str], failed_stage: str) -> tuple[list[str], int]:
-    """Remove WARN lines of stages that went on to succeed, and repeated retries of the failing stage.
+    """Keep one WARN line at most: the first retry of what finally failed.
 
-    A recovered retry is the most misleading line in a log: it names a fault that did not stop the job."""
+    A recovered retry is the most misleading line in a log: it names a fault that did not stop the job.
+    That covers stages that went on to succeed and, while publishing, any other storefront."""
+    errors = [line for line in lines if line.startswith("ERROR")]
+    shop = re.search(r"storefront [A-Z]{2}\b", errors[-1]) if errors else None
     kept, dropped = [], 0
     for line in lines:
         if line.startswith("WARN"):
-            stage = line.split("[", 1)[-1].split("]", 1)[0]
-            if stage != failed_stage or "retry 1/" not in line:
+            same_stage = f"[{failed_stage}]" in line
+            same_shop = not shop or shop[0] in line
+            if not (same_stage and same_shop and "retry 1/" in line):
                 dropped += 1
                 continue
         kept.append(line)
@@ -128,7 +134,7 @@ def _config_line(lines: list[str], version: int) -> str:
     )
 
 
-def gather(pipe: Pipeline, job_id: str, budget: int = DEFAULT_BUDGET, k: int = 3) -> Bundle:
+def gather(pipe: Pipeline, job_id: str, budget: int = DEFAULT_BUDGET, k: int = 2) -> Bundle:
     job = pipe.jobs.get(job_id)
     if not job:
         raise KeyError(job_id)
@@ -156,6 +162,7 @@ def gather(pipe: Pipeline, job_id: str, budget: int = DEFAULT_BUDGET, k: int = 3
         query += " bad config deploy new config version"
     author = _author_text(pipe, job_id)
     bundle = Bundle(job, job_line, lines, metrics, author, search(query, k), looks_like_injection(author))
+    bundle.recent_config = "RECENT" in config
     if dropped:
         bundle.trimmed.append(f"log:{dropped} recovered or repeated WARN lines")
     _fit(bundle, budget)

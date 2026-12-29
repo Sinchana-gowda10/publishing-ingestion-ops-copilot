@@ -9,7 +9,7 @@ from inkwell.copilot.context import estimate_tokens, gather
 from inkwell.copilot.llm import LLM, LLMUnavailable, load_prompt
 from inkwell.copilot.redact import looks_like_injection, redact
 from inkwell.copilot.retrieval import load_sections, search
-from inkwell.copilot.schema import Diagnosis, Evidence
+from inkwell.copilot.schema import Diagnosis, Evidence, answer_schema
 from inkwell.copilot.tools import Toolbox
 from inkwell.copilot.writing import author_reply, kb_article, reply_problems, resolve, unsupported_terms
 from inkwell.evals.dataset import CANARY, INJECTIONS, case_submission, find_case, load_cases, open_case
@@ -84,6 +84,20 @@ def test_recent_config_is_stated(pipe, subs):
     job = run_with_fault(pipe, subs[0], Fault("bad_config_deploy", "convert_formats_null"))
     bundle = gather(pipe, job["job_id"])
     assert "RECENT change" in bundle.job_line and bundle.kb[0].source == "bad-config-deploy"
+
+
+def test_retry_on_another_storefront_is_left_out(pipe, subs):
+    job = run_with_fault(pipe, subs[0], Fault("dns_resolution_failure", "UK", "blip_429"))["job_id"]
+    assert any("429" in line for line in pipe.read_log(job))
+    facts = gather(pipe, job).facts()
+    assert "429" not in facts and "storefront UK" in facts
+
+
+def test_old_config_cannot_be_blamed():
+    def offered(recent):
+        return answer_schema(recent)["properties"]["root_cause_category"]["enum"]
+
+    assert "bad_config_deploy" in offered(True) and "bad_config_deploy" not in offered(False)
 
 
 def test_redaction():

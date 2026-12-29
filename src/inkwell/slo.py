@@ -17,12 +17,14 @@ def _rate(top: float, bottom: float) -> float | None:
     return top / bottom if bottom else None
 
 
-def _platform_errors(s: Stages) -> float | None:
-    """Convert and quality check: a spike here means our change broke something, not a storefront."""
-    return _rate(
-        s["convert"]["errors"] + s["quality_check"]["errors"],
-        s["convert"]["invocations"] + s["quality_check"]["invocations"],
-    )
+def _worst(*names: str) -> Callable[[Stages], float | None]:
+    """The highest error rate of the named stages. An average would hide one broken stage behind a healthy one,
+    which is how the first game day missed table throttling."""
+
+    def measure(s: Stages) -> float | None:
+        return max((_rate(s[n]["errors"], s[n]["invocations"]) or 0.0 for n in names), default=None)
+
+    return measure
 
 
 @dataclass(frozen=True)
@@ -49,15 +51,12 @@ SLOS = [
         "docs/runbooks/storefront-network.md",
     ),
     Slo(
-        "processing-errors", "Convert and quality-check runs that fail", 0.10, False,
-        _platform_errors, "docs/runbooks/bad-config-deploy.md",
+        "processing-errors", "Error rate of the worst processing stage (convert, quality check)", 0.10, False,
+        _worst("convert", "quality_check"), "docs/runbooks/bad-config-deploy.md",
     ),
     Slo(
-        "intake-errors", "Upload and validation runs that fail", 0.15, False,
-        lambda s: _rate(
-            s["upload"]["errors"] + s["validate_metadata"]["errors"],
-            s["upload"]["invocations"] + s["validate_metadata"]["invocations"],
-        ),
+        "intake-errors", "Error rate of the worst intake stage (upload, validation)", 0.15, False,
+        _worst("upload", "validate_metadata"),
         "docs/runbooks/table-throttling.md",
     ),
     Slo(

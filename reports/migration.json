@@ -1,0 +1,48 @@
+{
+  "dry_run": {
+    "dry_run": true,
+    "v1_items": 500,
+    "to_write": 500,
+    "skipped_existing": 0,
+    "unreadable": []
+  },
+  "v2_items_after_dry_run": 0,
+  "backfill": {
+    "dry_run": false,
+    "v1_items": 500,
+    "written": 500,
+    "skipped_existing": 0,
+    "unreadable": []
+  },
+  "second_backfill": {
+    "dry_run": false,
+    "v1_items": 500,
+    "written": 0,
+    "skipped_existing": 500,
+    "unreadable": []
+  },
+  "verify": {
+    "v1_count": 500,
+    "v2_count": 500,
+    "missing": 0,
+    "different": 0,
+    "wrong_version": 0,
+    "ok": true,
+    "examples": []
+  },
+  "rollback": {
+    "copied_back": 5
+  },
+  "active_after_rollback": "inkwell-jobs-v1",
+  "jobs_visible_after_rollback": 505,
+  "verify_after_rollback": {
+    "v1_count": 505,
+    "v2_count": 505,
+    "missing": 0,
+    "different": 0,
+    "wrong_version": 0,
+    "ok": true,
+    "examples": []
+  },
+  "active_at_end": "inkwell-jobs-v2"
+}

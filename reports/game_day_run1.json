@@ -1,0 +1,118 @@
+{
+  "note": "Wall clock on an emulated platform with continuous synthetic traffic. Not a production figure.",
+  "ran_at": "2026-12-29T07:34:13+00:00",
+  "metric_window_s": 20,
+  "metrics_namespace": "Inkwell/Ingestion",
+  "scenarios": [
+    {
+      "scenario": "bad_config_deploy",
+      "variant": "convert_formats_null",
+      "expected_alarm": "processing-errors",
+      "alarms": [
+        "processing-errors"
+      ],
+      "detected": true,
+      "time_to_detect_s": 1.22,
+      "jobs_until_alarm": 5,
+      "jobs_failed": 5,
+      "recovered_on_retry": 5,
+      "diagnosis": "bad_config_deploy",
+      "timeline": [
+        "07:33:34.015Z 20 healthy jobs processed, no alarm",
+        "07:33:34.015Z fault injected: bad_config_deploy (convert_formats_null)",
+        "07:33:35.234Z alarm: processing-errors",
+        "07:33:35.376Z rules diagnosis of INK-001025: bad_config_deploy",
+        "07:33:35.390Z fault removed",
+        "07:33:36.476Z 5 of 5 failed jobs published on retry"
+      ]
+    },
+    {
+      "scenario": "dns_resolution_failure",
+      "variant": "DE",
+      "expected_alarm": "publish-errors",
+      "alarms": [
+        "publish-errors"
+      ],
+      "detected": true,
+      "time_to_detect_s": 2.12,
+      "jobs_until_alarm": 6,
+      "jobs_failed": 3,
+      "recovered_on_retry": 3,
+      "diagnosis": "dns_resolution_failure",
+      "timeline": [
+        "07:33:41.975Z 20 healthy jobs processed, no alarm",
+        "07:33:41.975Z fault injected: dns_resolution_failure (DE)",
+        "07:33:44.095Z alarm: publish-errors",
+        "07:33:44.216Z rules diagnosis of INK-002026: dns_resolution_failure",
+        "07:33:44.230Z fault removed",
+        "07:33:44.887Z 3 of 3 failed jobs published on retry"
+      ]
+    },
+    {
+      "scenario": "dynamodb_throttling",
+      "variant": "validate_metadata",
+      "expected_alarm": "intake-errors",
+      "alarms": [
+        "ingestion-success"
+      ],
+      "detected": false,
+      "time_to_detect_s": 2.73,
+      "jobs_until_alarm": 9,
+      "jobs_failed": 6,
+      "recovered_on_retry": 6,
+      "diagnosis": "dynamodb_throttling",
+      "timeline": [
+        "07:33:50.446Z 20 healthy jobs processed, no alarm",
+        "07:33:50.446Z fault injected: dynamodb_throttling (validate_metadata)",
+        "07:33:53.176Z alarm: ingestion-success",
+        "07:33:53.306Z rules diagnosis of INK-003029: dynamodb_throttling",
+        "07:33:53.319Z fault removed",
+        "07:33:54.524Z 6 of 6 failed jobs published on retry"
+      ]
+    },
+    {
+      "scenario": "tcp_connection_timeout",
+      "variant": "UK",
+      "expected_alarm": "publish-errors",
+      "alarms": [
+        "publish-errors"
+      ],
+      "detected": true,
+      "time_to_detect_s": 5.07,
+      "jobs_until_alarm": 4,
+      "jobs_failed": 3,
+      "recovered_on_retry": 3,
+      "diagnosis": "tcp_connection_timeout",
+      "timeline": [
+        "07:33:59.978Z 20 healthy jobs processed, no alarm",
+        "07:33:59.978Z fault injected: tcp_connection_timeout (UK)",
+        "07:34:05.044Z alarm: publish-errors",
+        "07:34:05.170Z rules diagnosis of INK-004024: tcp_connection_timeout",
+        "07:34:05.183Z fault removed",
+        "07:34:05.764Z 3 of 3 failed jobs published on retry"
+      ]
+    },
+    {
+      "scenario": "tls_certificate_error",
+      "variant": "expired",
+      "expected_alarm": "publish-errors",
+      "alarms": [
+        "publish-errors"
+      ],
+      "detected": true,
+      "time_to_detect_s": 1.42,
+      "jobs_until_alarm": 4,
+      "jobs_failed": 3,
+      "recovered_on_retry": 3,
+      "diagnosis": "tls_certificate_error",
+      "timeline": [
+        "07:34:11.295Z 20 healthy jobs processed, no alarm",
+        "07:34:11.295Z fault injected: tls_certificate_error (expired)",
+        "07:34:12.714Z alarm: publish-errors",
+        "07:34:12.839Z rules diagnosis of INK-005024: tls_certificate_error",
+        "07:34:12.852Z fault removed",
+        "07:34:13.442Z 3 of 3 failed jobs published on retry"
+      ]
+    }
+  ]
+}
