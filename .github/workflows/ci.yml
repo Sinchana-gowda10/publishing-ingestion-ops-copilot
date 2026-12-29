@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - &install
+        run: python -m pip install -q -r requirements-dev.txt && python -m pip install -q --no-deps -e .
+      - run: ruff check --output-format github .
+      - run: ruff format --check .
+      - name: shellcheck
+        run: shellcheck --version && shellcheck -x scripts/*.sh
+
+  test:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - *checkout
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - *install
+      - run: pytest -n auto --cov --cov-report=term-missing --cov-report=json --cov-fail-under=85 | tee pytest.txt
+        shell: bash
+      - run: tail -n 60 pytest.txt >> "$GITHUB_STEP_SUMMARY"
+
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - *checkout
+      - *python
+      - *install
+      - run: pip-audit --strict -r requirements.txt
+      - run: pip-audit --strict -r requirements-dev.txt
+
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Scan the full history
+        env:
+          VERSION: "8.30.1"
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          curl -fsSLo gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v$VERSION/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "$SHA256  gitleaks.tar.gz" | sha256sum -c
+          mkdir "$RUNNER_TEMP/bin" && tar -xzf gitleaks.tar.gz -C "$RUNNER_TEMP/bin" gitleaks && rm gitleaks.tar.gz
+          "$RUNNER_TEMP/bin/gitleaks" git . --no-banner --redact
+
+  image:
+    runs-on: ubuntu-24.04
+    steps:
+      - *checkout
+      - run: docker build -t inkwell-ops:ci .
+      - name: Check user, health check and size
+        run: |
+          test "$(docker inspect -f '{{.Config.User}}' inkwell-ops:ci)" = 10001
+          docker inspect -f '{{json .Config.Healthcheck.Test}}' inkwell-ops:ci | grep -q health
+          size="$(docker inspect -f '{{.Size}}' inkwell-ops:ci)"
+          echo "Image size: $((size / 1000000)) MB (uncompressed)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Start the stack and run the smoke test
+        env:
+          IMAGE: inkwell-ops:ci
+        run: |
+          docker compose up -d --no-build --wait --wait-timeout 120
+          docker compose ps
+          bash scripts/smoke_test.sh
+          bash scripts/network_check.sh http://127.0.0.1:8000/health
+          bash scripts/stage_health.sh 0.6
+      - if: failure()
+        run: docker compose logs --tail 80

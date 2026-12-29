@@ -1,0 +1,68 @@
+name: Roll back
+
+# Re-deploys an earlier version. Nothing is rebuilt: the published image of that tag is used again.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version to go back to, for example v0.9.0"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/sinchana-gowda10/publishing-ingestion-ops-copilot
+  TAG: ${{ inputs.tag }}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    environment: staging
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Accept version tags only
+        run: '[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      - name: Run the old image in staging
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull "$IMAGE:$TAG"
+          IMAGE="$IMAGE:$TAG" docker compose up -d --no-build --wait --wait-timeout 120
+          bash scripts/smoke_test.sh
+
+  production:
+    needs: check
+    runs-on: ubuntu-24.04
+    environment: production # needs a manual approval
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Point production at the old image
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create -t "$IMAGE:production" "$IMAGE:$TAG"
+          docker buildx imagetools inspect "$IMAGE:production"
+
+  dashboard:
+    needs: production
+    uses: ./.github/workflows/pages.yml
+    with:
+      ref: ${{ inputs.tag }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

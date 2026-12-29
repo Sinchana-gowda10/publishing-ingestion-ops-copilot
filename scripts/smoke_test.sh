@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Smoke test against a running API: health, publish a book, fail a book, month-end gate.
 set -euo pipefail
+# shellcheck source=scripts/lib.sh
+source "$(dirname "$0")/lib.sh"
+python="$(find_python)"
 base="${1:-http://127.0.0.1:8000}"
-field() { python3 -c 'import json,sys; print(json.load(sys.stdin)[sys.argv[1]])' "$1"; }
+field() { "$python" -c 'import json,sys; print(json.load(sys.stdin)[sys.argv[1]])' "$1" | tr -d "\r"; }
 key=(-H "X-API-Key: ${INKWELL_API_KEY:-}")
 
 book() {
@@ -30,5 +33,5 @@ expect "bad ISBN is refused" "$(field status <<<"$bad")" "FAILED"
 job="$(field job_id <<<"$bad")"
 diagnosis="$(curl -fsS "${key[@]}" -X POST "$base/jobs/$job/diagnosis?use_model=false")"
 expect "diagnosis" "$(field root_cause_category <<<"$diagnosis")" "invalid_isbn_checksum"
-expect "month-end dry run" "$(curl -fsS "${key[@]}" -X POST "$base/month-end/2026-11/run?dry_run=true" | field status)" "DRY_RUN"
-expect "month-end waits for approval" "$(curl -fsS "${key[@]}" -X POST "$base/month-end/2026-11/run" | field status)" "AWAITING_APPROVAL"
+expect "month-end dry run" "$(curl -fsS "${key[@]}" -X POST "$base/month-end/2025-12/run?dry_run=true" | field status)" "DRY_RUN"
+expect "month-end waits for approval" "$(curl -fsS "${key[@]}" -X POST "$base/month-end/2025-12/run" | field status)" "AWAITING_APPROVAL"
