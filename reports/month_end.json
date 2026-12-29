@@ -1,0 +1,20 @@
+{
+  "period": "2026-11",
+  "status": "COMPLETE",
+  "detail": "",
+  "steps_done": 56,
+  "steps_total": 58,
+  "machine_runtime_s": 0.96,
+  "payments": 60,
+  "payments_usd": "59879.62",
+  "left_for_a_person": [
+    "Send statements to authors",
+    "Confirm the payment batch with the bank"
+  ],
+  "manual_steps_written": 58,
+  "fully_automated": 51,
+  "approval_gates": 5,
+  "still_manual": 2,
+  "estimated_manual_hours": 63.8,
+  "estimate_note": "Sum of per-step estimates written for this project. Not a measurement."
+}

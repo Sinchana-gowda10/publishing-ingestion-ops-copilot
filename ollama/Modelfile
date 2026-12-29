@@ -1,0 +1,5 @@
+# The OpenAI-compatible API cannot set the context size, so it is fixed here.
+FROM granite4:3b
+PARAMETER num_ctx 6144
+PARAMETER temperature 0
+PARAMETER seed 7

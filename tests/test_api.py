@@ -53,3 +53,16 @@ def test_api_key_guards_writes(client):
     assert client.post("/submissions", json=body()).status_code == 401
     assert client.post("/submissions", json=body(), headers={"X-API-Key": "k"}).status_code == 201
     assert client.get("/jobs").status_code == 200
+
+
+def test_month_end_over_http(client):
+    assert client.get("/month-end/2026-11").status_code == 404
+    assert client.post("/month-end/2026-13/run").status_code == 422
+    assert client.post("/month-end/2026-11/run?dry_run=true").json()["status"] == "DRY_RUN"
+    waiting = client.post("/month-end/2026-11/run").json()
+    assert waiting["status"] == "AWAITING_APPROVAL"
+    url = f"/month-end/2026-11/approvals/{waiting['detail']}"
+    assert client.post(url, json={"approver": "lead"}).status_code == 200
+    assert client.post("/month-end/2026-11/approvals/nope", json={"approver": "lead"}).status_code == 409
+    assert client.post("/month-end/2026-11/run").json()["steps_done"] > waiting["steps_done"]
+    assert any(a["actor"] == "lead" for a in client.get("/month-end/2026-11/audit").json())

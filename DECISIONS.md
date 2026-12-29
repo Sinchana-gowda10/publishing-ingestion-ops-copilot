@@ -13,3 +13,8 @@ One line each: what was chosen, and why.
 | 7 | DynamoDB throttling is injected at botocore's before-call hook | moto has no capacity model; the application still sees the genuine exception type. |
 | 8 | Emit `SlowInvocations` next to latency | The emulator has no percentile statistics; "slow share at or below 5%" is the same statement as "p95 within threshold". |
 | 9 | Fault labels are stored outside job records, logs and metrics | Otherwise the evaluation would leak its own answers. |
+| 10 | The manual runbook is rendered from the same list that drives the automation | The "steps automated" count cannot drift from the code; a test checks the committed file. |
+| 11 | Five approval gates pause the run; two steps stay manual | Money and judgement calls need a named person, and the project has no mail system or bank. |
+| 12 | Step result, workspace and audit line commit in one transaction | A crash can never leave a step half recorded, so resume is safe. |
+| 13 | Changed inputs after a run has started are refused | Silently recalculating a period that may already be paid is worse than stopping. |
+| 14 | shellcheck runs in CI only | The local machine's policy blocks `shellcheck.exe`. |

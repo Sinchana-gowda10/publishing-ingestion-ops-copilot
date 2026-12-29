@@ -35,6 +35,43 @@ def cmd_ingest(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_month_end(args: argparse.Namespace) -> int:
+    from .aws import emulated_aws
+    from .monthend.engine import GATES, Conflict, MonthEnd
+    from .monthend.inputs import has_inputs, seed_inputs
+    from .monthend.steps import render_manual
+
+    if args.action == "runbook":
+        Path("docs/month_end_manual.md").write_text(render_manual(), encoding="utf-8", newline="\n")
+        return 0
+    with emulated_aws() as aws:
+        if not has_inputs(aws, args.period):
+            seed_inputs(aws, args.period)
+        engine = MonthEnd(aws)
+        try:
+            if args.action == "run" and args.dry_run:
+                result: Any = engine.dry_run(args.period)
+            elif args.action == "run":
+                if args.approve_all_as:
+                    for gate in sorted(GATES):
+                        engine.approve(args.period, gate, args.approve_all_as)
+                result = engine.run(args.period, fail_at=args.fail_at)
+            elif args.action == "approve":
+                engine.approve(args.period, args.gate, args.by)
+                result = {"approved": args.gate, "by": args.by}
+            elif args.action == "audit":
+                result = engine.audit_log(args.period)
+            else:
+                result = engine.status(args.period)
+        except (Conflict, RuntimeError, KeyError) as exc:
+            print(f"month-end stopped: {exc}", file=sys.stderr)
+            return 1
+    if args.out:
+        save(args.out, result)
+    show(result)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="copilot", description="Inkwell Press operations copilot")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -44,6 +81,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, default=7)
     p.add_argument("--out")
     p.set_defaults(func=cmd_ingest)
+
+    p = sub.add_parser("month-end", help="royalty reconciliation workflow")
+    p.add_argument("action", choices=["run", "approve", "status", "audit", "runbook"])
+    p.add_argument("--period", default="2026-11")
+    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--gate", default="")
+    p.add_argument("--by", default="")
+    p.add_argument("--approve-all-as", metavar="NAME", help="demo only: pre-approve every gate as NAME")
+    p.add_argument("--fail-at", type=int, metavar="STEP", help="demo only: simulate a crash before STEP")
+    p.add_argument("--out")
+    p.set_defaults(func=cmd_month_end)
     return parser
 
 
