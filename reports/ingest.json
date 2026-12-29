@@ -1,0 +1,22 @@
+{
+  "submissions": 500,
+  "published": 418,
+  "failed": 82,
+  "faults_injected": 82,
+  "faults_by_type": {
+    "bad_config_deploy": 5,
+    "corrupt_manuscript": 6,
+    "cover_too_small": 4,
+    "dns_resolution_failure": 5,
+    "dynamodb_throttling": 10,
+    "invalid_isbn_checksum": 8,
+    "missing_required_metadata": 6,
+    "price_currency_mismatch": 4,
+    "s3_object_missing": 10,
+    "storefront_http_5xx": 3,
+    "storefront_rate_limited": 7,
+    "tcp_connection_timeout": 9,
+    "tls_certificate_error": 5
+  },
+  "runtime_s": 123.2
+}

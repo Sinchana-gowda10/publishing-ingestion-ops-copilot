@@ -1,0 +1,15 @@
+# Decisions
+
+One line each: what was chosen, and why.
+
+| # | Decision | Reason |
+|---|---|---|
+| 1 | Run the LLM on Ollama, not GitHub Models | GitHub Models was fully retired on 30 July 2026, so its inference API is gone. |
+| 2 | Model: `granite4:3b` | About 3B parameters, Apache 2.0 licence, supports tool calling, no hidden "thinking" tokens to slow a CPU run. |
+| 3 | Reach the model through an OpenAI-compatible API, with URL and model name from environment variables | Any compatible server can be swapped in without a code change, and no key is needed. |
+| 4 | moto in-process by default, moto server when `AWS_ENDPOINT_URL` is set | One code path works on a laptop without Docker and in compose. |
+| 5 | Refuse real AWS: dummy credentials are hard-wired | The project must never touch a real account by accident. |
+| 6 | Network faults are real (unresolvable `.invalid` name, silent TEST-NET address, bad certificates, real HTTP statuses) | The copilot should read genuine error text, not text invented to match a rule. |
+| 7 | DynamoDB throttling is injected at botocore's before-call hook | moto has no capacity model; the application still sees the genuine exception type. |
+| 8 | Emit `SlowInvocations` next to latency | The emulator has no percentile statistics; "slow share at or below 5%" is the same statement as "p95 within threshold". |
+| 9 | Fault labels are stored outside job records, logs and metrics | Otherwise the evaluation would leak its own answers. |
