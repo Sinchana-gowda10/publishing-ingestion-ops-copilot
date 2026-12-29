@@ -188,7 +188,8 @@ def month_end_audit(period: Period, engine: Engine) -> list[dict[str, Any]]:
 @app.get("/month-end/{period}/files/{name:path}", dependencies=[Guard])
 def month_end_file(period: Period, name: str, engine: Engine) -> FileResponse:
     """Download a statement, the payment file or the reconciliation report."""
-    path = engine.output_dir(period) / name
-    if not path.is_file():
+    root = engine.output_dir(period).resolve()
+    path = (root / name).resolve()  # collapses "..", absolute paths and symlinks before the check
+    if not path.is_relative_to(root) or not path.is_file():
         raise HTTPException(404, "no such file")
     return FileResponse(path)
