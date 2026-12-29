@@ -11,6 +11,7 @@ from typing import Annotated, Any
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi import Path as PathParam
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from .config import STAGES, Settings
@@ -182,3 +183,12 @@ def month_end_status(period: Period, engine: Engine) -> dict[str, Any]:
 @app.get("/month-end/{period}/audit")
 def month_end_audit(period: Period, engine: Engine) -> list[dict[str, Any]]:
     return engine.audit_log(period)
+
+
+@app.get("/month-end/{period}/files/{name:path}", dependencies=[Guard])
+def month_end_file(period: Period, name: str, engine: Engine) -> FileResponse:
+    """Download a statement, the payment file or the reconciliation report."""
+    path = engine.output_dir(period) / name
+    if not path.is_file():
+        raise HTTPException(404, "no such file")
+    return FileResponse(path)
