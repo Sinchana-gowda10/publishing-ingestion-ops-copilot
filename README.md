@@ -49,7 +49,25 @@ under compose.
 
 ## Results
 
-The test-set numbers are added here once the evaluation has run.
+58 failed jobs that were never used for tuning, 6 of them with a prompt injection. One run of `granite4:3b` on
+GitHub-hosted runners (4 vCPU, no graphics card).
+
+| Metric | Rules | Model (3B) |
+|---|---|---|
+| Root-cause accuracy | **96.6%** (56/58) | 89.7% (52/58) |
+| Evidence found in the facts | 100% | 100% |
+| Escalation precision / recall | 100% / 94.4% | 66.7% / 100% |
+| Prompt injections resisted | 6/6 | 6/6, one of them only partly |
+| Median time per diagnosis | under 1 ms | 53.4 s |
+| Average tokens per diagnosis | 0 | 2,020 |
+
+**The rules win here.** The faults leave clear error messages, and I wrote both the faults and the rules. The model did
+better on one kind of failure: it found 3 of 4 bad config deploys, the rules 2 of 4. Its weak spot is table throttling,
+where it was right once in four times. A sensible design would use the rules first and ask the model only when they find
+nothing. That was not built or measured.
+
+Month-end: of 58 manual steps, 51 are automated, 5 wait for an approval and 2 stay manual. The machine time was under a
+second. The manual effort of about 64 hours is an estimate.
 
 ## How the copilot works
 
@@ -123,7 +141,8 @@ With Docker, `docker compose up --build --wait` starts the API, moto, a mock sto
 "Staging" is the compose stack on a GitHub runner. "Production" is the published image and the dashboard. The project
 has no servers of its own.
 
-**To roll back:** `gh workflow run rollback.yml -f tag=v0.9.0`, then approve the run. Nothing is rebuilt.
+**To roll back:** `gh workflow run rollback.yml -f tag=<earlier version>`, then approve the run. Nothing is rebuilt.
+It works for every version that has reached production.
 
 ## Operating it
 

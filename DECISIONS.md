@@ -29,3 +29,6 @@ One line each: what was chosen, and why.
 | 23 | bad_config_deploy is only offered to the model after a config change in the last hour | A config that has run for days cannot explain a new failure, and the model blamed it on the dev set. |
 | 24 | Response bodies are cut from log lines before the model sees them | JSON inside a log line made the model misquote it. The status code carries the meaning. |
 | 25 | Alert rules use the worst stage, not an average | In the first game day an average hid table throttling. |
+| 26 | Tuning stopped at 22 of 24 on the dev set, then the test set was run once | More tuning on 28 cases would fit the examples, not the problem. |
+| 27 | Wrong samples are kept and labelled | They show what the evidence check cannot catch. |
+| 28 | The approval gate is left for the repository owner | A gate that the build itself approves is not a gate. |
