@@ -139,6 +139,60 @@ def cmd_eval(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_slo(args: argparse.Namespace) -> int:
+    """Without a running platform: ingest a sample first, so there is something to measure."""
+    from .ingest import ingest
+    from .pipeline import local_pipeline
+    from .slo import create_alarms, evaluate
+
+    with local_pipeline() as pipe:
+        if not Settings().aws_endpoint_url:
+            ingest(pipe, args.count, args.fault_rate, seed=21)
+        create_alarms(pipe.aws)
+        result = {"jobs": args.count, "fault_rate": args.fault_rate, "window_s": args.window, "slos": []}
+        result["slos"] = evaluate(pipe.aws, args.window)
+    if args.out:
+        save(args.out, result)
+    show(result)
+    return 0
+
+
+def cmd_game_day(args: argparse.Namespace) -> int:
+    from .gameday import run_all
+
+    result = run_all()
+    if args.out:
+        save(args.out, result)
+    show(result)
+    return 0 if all(r["detected"] for r in result["scenarios"]) else 1
+
+
+def cmd_migrate(args: argparse.Namespace) -> int:
+    from . import migrate
+    from .aws import emulated_aws
+
+    if args.action == "rehearse":
+        result: Any = migrate.rehearse(args.count)
+    else:
+        if not Settings().aws_endpoint_url:
+            print("set AWS_ENDPOINT_URL to a moto server, or use: copilot migrate rehearse", file=sys.stderr)
+            return 1
+        with emulated_aws() as aws:
+            if args.action == "backfill":
+                result = migrate.backfill(aws, args.dry_run)
+            elif args.action == "verify":
+                result = migrate.verify(aws)
+            elif args.action == "cut-over":
+                migrate.cut_over(aws)
+                result = {"active": migrate.active_table(aws)}
+            else:
+                result = migrate.roll_back(aws)
+    if args.out:
+        save(args.out, result)
+    show(result)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="copilot", description="Inkwell Press operations copilot")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -171,6 +225,22 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("job_id")
         p.add_argument("--rules", action="store_true", help="use the rules, not the model")
         p.set_defaults(func=cmd_diagnose)
+
+    p = sub.add_parser("slo", help="measure the service level objectives")
+    p.add_argument("--count", type=int, default=100)
+    p.add_argument("--fault-rate", type=float, default=0.12)
+    p.add_argument("--window", type=int, default=300)
+    p.add_argument("--out")
+    p.set_defaults(func=cmd_slo)
+    p = sub.add_parser("game-day", help="inject faults and time the alerts")
+    p.add_argument("--out")
+    p.set_defaults(func=cmd_game_day)
+    p = sub.add_parser("migrate", help="job schema migration v1 to v2")
+    p.add_argument("action", choices=["rehearse", "backfill", "verify", "cut-over", "roll-back"])
+    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--count", type=int, default=500)
+    p.add_argument("--out")
+    p.set_defaults(func=cmd_migrate)
 
     p = sub.add_parser("eval", help="evaluate the copilot on labelled failures")
     p.add_argument("action", choices=["dataset", "run", "summary"])
