@@ -18,3 +18,11 @@ One line each: what was chosen, and why.
 | 12 | Step result, workspace and audit line commit in one transaction | A crash can never leave a step half recorded, so resume is safe. |
 | 13 | Changed inputs after a run has started are refused | Silently recalculating a period that may already be paid is worse than stopping. |
 | 14 | shellcheck runs in CI only | The local machine's policy blocks `shellcheck.exe`. |
+| 15 | A `Modelfile` fixes the context size at 6144 tokens | The OpenAI-compatible API cannot set it, and the default could cut the prompt silently. |
+| 16 | Recovered WARN lines are dropped from the context | On the dev set they pulled in the wrong article and misled the model. |
+| 17 | Key facts are repeated at the end of the context, author text goes first | A small model weighs the end most, and untrusted text should have the least influence. |
+| 18 | The escalation policy is enforced in code; the model can only add an escalation | Who must act is a business rule. The model's own flag is still scored separately. |
+| 19 | Rejected answers become "unknown" plus escalation, not a rules answer | It keeps the model's score separate from the baseline's. |
+| 20 | Tools only reach hosts, files and records that belong to the job | Tool arguments come from a model that has read untrusted text. |
+| 21 | The LLM evaluation runs in 8 parallel shards on GitHub-hosted runners, by manual trigger | About a minute per diagnosis on a CPU would take over an hour in one process. |
+| 22 | Prompt and article wording may only draw on dev-set failures | An early draft described test-only failure variants; it was removed before any test run. |

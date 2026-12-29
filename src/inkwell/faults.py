@@ -4,8 +4,10 @@ The label never enters the job record, logs or metrics: only the *effects* of th
 
 from __future__ import annotations
 
+import contextlib
 import copy
 import random
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
 
@@ -93,8 +95,14 @@ def _mutate(submission: dict[str, Any], fault: Fault, rng: random.Random) -> Non
             price["amount"] = round(price["amount"] * (100 if v == "decimal_slip" else 2.5), 2)
 
 
-def run_with_fault(pipe: Pipeline, submission: dict[str, Any], fault: Fault | None, seed: int = 0) -> dict:
-    """Submit and process one job with the fault active, then remove the fault."""
+@contextlib.contextmanager
+def fault_active(
+    pipe: Pipeline, submission: dict[str, Any], fault: Fault | None, seed: int = 0
+) -> Iterator[dict[str, Any]]:
+    """Submit and process one job, keeping storefront faults in place until the block ends.
+
+    Diagnostic tools can then see the same outage the job saw. A bad config stays until
+    `restore_config` is called, as it would in production."""
     submission = copy.deepcopy(submission)
     rng = random.Random(seed)
     endpoints: dict[str, str] = {}
@@ -139,10 +147,15 @@ def run_with_fault(pipe: Pipeline, submission: dict[str, Any], fault: Fault | No
 
     pipe.submit(submission)
     try:
-        return pipe.run(job, endpoints=endpoints, before_stage=before, db_faults=db_faults)
+        yield pipe.run(job, endpoints=endpoints, before_stage=before, db_faults=db_faults)
     finally:
         for market in shop_rules:
             pipe.storefront.set_fault(job, market, None)
+
+
+def run_with_fault(pipe: Pipeline, submission: dict[str, Any], fault: Fault | None, seed: int = 0) -> dict[str, Any]:
+    with fault_active(pipe, submission, fault, seed) as job:
+        return job
 
 
 def restore_config(pipe: Pipeline) -> None:

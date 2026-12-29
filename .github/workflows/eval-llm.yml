@@ -1,0 +1,85 @@
+name: LLM evaluation
+
+# Manual only: a run takes many CPU minutes.
+on:
+  workflow_dispatch:
+    inputs:
+      split:
+        description: "dev for tuning, test for the reported numbers"
+        type: choice
+        options: [dev, test]
+        default: dev
+
+permissions:
+  contents: read
+
+env:
+  OLLAMA_VERSION: "0.40.26"
+  LLM_BASE_URL: http://127.0.0.1:11434/v1
+  LLM_MODEL: inkwell-diagnoser
+
+jobs:
+  shard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: python -m pip install -q -r requirements-dev.txt && python -m pip install -q --no-deps -e .
+      - name: Install Ollama
+        run: curl -fsSL https://ollama.com/install.sh | sh
+      - name: Pull the model
+        run: |
+          for _ in $(seq 30); do curl -fs "${LLM_BASE_URL%/v1}/api/version" && break; sleep 1; done
+          ollama pull granite4:3b
+          ollama create "$LLM_MODEL" -f ollama/Modelfile
+          ollama list
+      - name: Run this shard
+        env:
+          SPLIT: ${{ inputs.split }}
+          SHARD: ${{ matrix.shard }}
+        run: copilot eval run --split "$SPLIT" --system llm --shard "$SHARD" --shards 8
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shard-${{ matrix.shard }}
+          path: eval/results/*-llm-*.jsonl
+          if-no-files-found: error
+
+  summary:
+    needs: shard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: python -m pip install -q -r requirements-dev.txt && python -m pip install -q --no-deps -e .
+      - run: rm -f eval/results/*.jsonl eval/results/*-summary.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: eval/results
+          merge-multiple: true
+      - name: Run the baseline and compare
+        env:
+          SPLIT: ${{ inputs.split }}
+        run: |
+          copilot eval run --split "$SPLIT" --system rules
+          copilot eval summary --split "$SPLIT" \
+            --environment "GitHub-hosted runner, $(nproc) vCPU, CPU only, granite4:3b, Ollama $OLLAMA_VERSION" \
+            | tee summary.json
+          { echo '```json'; cat summary.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results-${{ inputs.split }}
+          path: eval/results/

@@ -72,6 +72,19 @@ def cmd_month_end(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_eval(args: argparse.Namespace) -> int:
+    from .evals.dataset import write_cases
+    from .evals.run import evaluate, summarise
+
+    if args.action == "dataset":
+        write_cases()
+    elif args.action == "run":
+        print(evaluate(args.split, args.system, args.shard, args.shards))
+    else:
+        show(summarise(args.split, environment=args.environment))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="copilot", description="Inkwell Press operations copilot")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -92,6 +105,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--fail-at", type=int, metavar="STEP", help="demo only: simulate a crash before STEP")
     p.add_argument("--out")
     p.set_defaults(func=cmd_month_end)
+
+    p = sub.add_parser("eval", help="evaluate the copilot on labelled failures")
+    p.add_argument("action", choices=["dataset", "run", "summary"])
+    p.add_argument("--split", choices=["dev", "test"], default="dev")
+    p.add_argument("--system", choices=["rules", "llm"], default="rules")
+    p.add_argument("--shard", type=int, default=0)
+    p.add_argument("--shards", type=int, default=1)
+    p.add_argument("--environment", default="", help="where the model ran, saved with the summary")
+    p.set_defaults(func=cmd_eval)
     return parser
 
 
