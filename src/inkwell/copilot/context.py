@@ -184,3 +184,5 @@ def _fit(bundle: Bundle, budget: int) -> None:
         bundle.trimmed.append("log:oldest line")
     if over() and bundle.kb:
         bundle.trimmed.append(f"kb:{bundle.kb.pop().heading}")
+    if over():
+        bundle.untrusted = "(left out)"

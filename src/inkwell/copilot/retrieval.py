@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import math
+import os
 import re
 from collections import Counter
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(os.environ.get("INKWELL_ROOT") or Path(__file__).resolve().parents[3])
 CORPUS = ("kb/*.md",)
 _STOP = set("a an and are at be by for from has have in is it its of on or that the this to was were when with".split())
 

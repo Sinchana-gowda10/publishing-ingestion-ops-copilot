@@ -1,0 +1,52 @@
+# Emulated platform: no real cloud account is involved. The database password is a local throwaway.
+services:
+  moto:
+    image: motoserver/moto:5.2.7
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:5000/moto-api/', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  storefront:
+    image: ${IMAGE:-inkwell-ops:local}
+    build: .
+    command: ["python", "-m", "inkwell.storefront"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8081/health', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: inkwell
+      POSTGRES_DB: inkwell
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local-only}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inkwell -d inkwell"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  api:
+    image: ${IMAGE:-inkwell-ops:local}
+    build: .
+    environment:
+      AWS_ENDPOINT_URL: http://moto:5000
+      STOREFRONT_URL: http://storefront:8081
+      DATABASE_URL: postgresql+psycopg://inkwell:${DB_PASSWORD:-local-only}@db:5432/inkwell
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      LLM_MODEL: ${LLM_MODEL:-inkwell-diagnoser}
+      INKWELL_API_KEY: ${INKWELL_API_KEY:-}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["127.0.0.1:8000:8000"]
+    read_only: true
+    tmpfs: ["/tmp", "/data:uid=10001"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      moto: {condition: service_healthy}
+      storefront: {condition: service_healthy}
+      db: {condition: service_healthy}

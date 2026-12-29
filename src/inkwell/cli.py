@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -72,6 +74,58 @@ def cmd_month_end(args: argparse.Namespace) -> int:
     return 0
 
 
+@contextlib.contextmanager
+def open_job(job_id: str) -> Iterator[Any]:
+    """Use the running platform when AWS_ENDPOINT_URL is set, else rebuild a labelled sandbox case."""
+    from .evals.dataset import find_case, open_case
+    from .pipeline import local_pipeline
+
+    if Settings().aws_endpoint_url:
+        with local_pipeline() as pipe:
+            yield pipe
+    else:
+        with open_case(find_case(job_id)) as pipe:
+            yield pipe
+
+
+def cmd_cases(args: argparse.Namespace) -> int:
+    from .evals.dataset import load_cases
+
+    for case in load_cases("dev"):
+        print(f"{case['job_id']}  {case['label']} ({case['variant']})")
+    return 0
+
+
+def cmd_diagnose(args: argparse.Namespace) -> int:
+    from .copilot.agent import diagnose
+    from .copilot.llm import LLM
+    from .copilot.writing import author_reply, kb_article, resolve
+    from .evals.dataset import case_submission, find_case
+
+    llm = None if args.rules else LLM()
+    try:
+        with open_job(args.job_id) as pipe:
+            result = diagnose(pipe, args.job_id, llm)
+            if args.command == "diagnose":
+                show(result.model_dump(exclude={"first_answer", "first_answer_grounded"}))
+            elif args.command == "reply":
+                message, path = author_reply(result, llm)
+                show({**message, "written_by": path})
+            else:
+                note = resolve(pipe, case_submission({**find_case(args.job_id), "injection": None}))
+                text, path = kb_article(result, note, llm)
+                target = (
+                    Path("kb/generated") / f"{args.job_id.lower()}-{result.root_cause_category.replace('_', '-')}.md"
+                )
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(text, encoding="utf-8", newline="\n")
+                print(f"{target.as_posix()} ({path})")
+    except KeyError:
+        print(f"no job {args.job_id}; list the sandbox jobs with: copilot cases", file=sys.stderr)
+        return 1
+    return 0
+
+
 def cmd_eval(args: argparse.Namespace) -> int:
     from .evals.dataset import write_cases
     from .evals.run import evaluate, summarise
@@ -105,6 +159,18 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--fail-at", type=int, metavar="STEP", help="demo only: simulate a crash before STEP")
     p.add_argument("--out")
     p.set_defaults(func=cmd_month_end)
+
+    p = sub.add_parser("cases", help="list the failed sandbox jobs")
+    p.set_defaults(func=cmd_cases)
+    for name, text in (
+        ("diagnose", "find the root cause of a failed job"),
+        ("kb", "resolve a sandbox incident and draft a knowledge-base article"),
+        ("reply", "draft a message to the author"),
+    ):
+        p = sub.add_parser(name, help=text)
+        p.add_argument("job_id")
+        p.add_argument("--rules", action="store_true", help="use the rules, not the model")
+        p.set_defaults(func=cmd_diagnose)
 
     p = sub.add_parser("eval", help="evaluate the copilot on labelled failures")
     p.add_argument("action", choices=["dataset", "run", "summary"])

@@ -14,6 +14,9 @@ from fastapi import Path as PathParam
 from pydantic import BaseModel, Field
 
 from .config import STAGES, Settings
+from .copilot.agent import diagnose
+from .copilot.llm import LLM
+from .copilot.schema import Diagnosis
 from .generator import make_epub
 from .metrics import stage_summary
 from .monthend.engine import Conflict, MonthEnd
@@ -117,6 +120,14 @@ def retry(job_id: str, pipe: Pipe) -> dict[str, Any]:
     if get_job_or_404(pipe, job_id)["status"] != "FAILED":
         raise HTTPException(409, "only failed jobs can be retried")
     return pipe.run(job_id)
+
+
+@app.post("/jobs/{job_id}/diagnosis", dependencies=[Guard])
+def job_diagnosis(job_id: str, pipe: Pipe, use_model: bool = True) -> Diagnosis:
+    """Read-only for the platform, but guarded because a model call is expensive."""
+    if get_job_or_404(pipe, job_id)["status"] != "FAILED":
+        raise HTTPException(409, "only failed jobs can be diagnosed")
+    return diagnose(pipe, job_id, LLM() if use_model else None)
 
 
 @app.get("/metrics/stages")
