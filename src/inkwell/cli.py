@@ -193,6 +193,14 @@ def cmd_migrate(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_dashboard(args: argparse.Namespace) -> int:
+    from .dashboard import write
+
+    write(Path(args.out), args.version)
+    print(f"{args.out}/index.html")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="copilot", description="Inkwell Press operations copilot")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -241,6 +249,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--count", type=int, default=500)
     p.add_argument("--out")
     p.set_defaults(func=cmd_migrate)
+
+    p = sub.add_parser("dashboard", help="build the static dashboard")
+    p.add_argument("--out", default="site")
+    p.add_argument("--version", default="dev")
+    p.set_defaults(func=cmd_dashboard)
 
     p = sub.add_parser("eval", help="evaluate the copilot on labelled failures")
     p.add_argument("action", choices=["dataset", "run", "summary"])

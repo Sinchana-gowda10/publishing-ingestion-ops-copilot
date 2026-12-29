@@ -48,7 +48,7 @@ SLOS = [
     Slo(
         "publish-errors", "Publish attempts that fail (storefront network trouble)", 0.10, False,
         lambda s: _rate(s["publish"]["errors"], s["publish"]["invocations"]),
-        "docs/runbooks/storefront-network.md",
+        "docs/runbooks/README.md",
     ),
     Slo(
         "processing-errors", "Error rate of the worst processing stage (convert, quality check)", 0.10, False,
@@ -63,7 +63,7 @@ SLOS = [
         "stage-latency-p95", f"Stage runs slower than {SLOW_MS:.0f} ms (5% or less means p95 is within it)",
         0.05, False,
         lambda s: _rate(sum(x["slow_invocations"] for x in s.values()), sum(x["invocations"] for x in s.values())),
-        "docs/runbooks/storefront-network.md",
+        "docs/runbooks/README.md",
     ),
 ]  # fmt: skip
 

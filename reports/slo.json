@@ -1,0 +1,52 @@
+{
+  "jobs": 100,
+  "fault_rate": 0.12,
+  "window_s": 300,
+  "slos": [
+    {
+      "name": "ingestion-success",
+      "description": "Jobs that end up published",
+      "objective": 0.8,
+      "comparison": ">=",
+      "value": 0.84,
+      "state": "OK",
+      "runbook": "docs/runbooks/README.md"
+    },
+    {
+      "name": "publish-errors",
+      "description": "Publish attempts that fail (storefront network trouble)",
+      "objective": 0.1,
+      "comparison": "<=",
+      "value": 0.1064,
+      "state": "ALARM",
+      "runbook": "docs/runbooks/README.md"
+    },
+    {
+      "name": "processing-errors",
+      "description": "Error rate of the worst processing stage (convert, quality check)",
+      "objective": 0.1,
+      "comparison": "<=",
+      "value": 0.0309,
+      "state": "OK",
+      "runbook": "docs/runbooks/bad-config-deploy.md"
+    },
+    {
+      "name": "intake-errors",
+      "description": "Error rate of the worst intake stage (upload, validation)",
+      "objective": 0.15,
+      "comparison": "<=",
+      "value": 0.03,
+      "state": "OK",
+      "runbook": "docs/runbooks/table-throttling.md"
+    },
+    {
+      "name": "stage-latency-p95",
+      "description": "Stage runs slower than 750 ms (5% or less means p95 is within it)",
+      "objective": 0.05,
+      "comparison": "<=",
+      "value": 0.0041,
+      "state": "OK",
+      "runbook": "docs/runbooks/README.md"
+    }
+  ]
+}
